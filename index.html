@@ -1,0 +1,676 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Supermarket Grammar Adventure - P.3 Unit 5</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      user-select: none;
+      -webkit-user-select: none;
+      font-family: 'Comic Sans MS', 'Chalkboard SE', 'Segoe UI', sans-serif;
+    }
+
+    body {
+      background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+      overflow: hidden;
+    }
+
+    #game-wrapper {
+      position: relative;
+      width: 100%;
+      max-width: 800px;
+      height: 600px;
+      background: #fffdf5;
+      border-radius: 24px;
+      box-shadow: 0 15px 35px rgba(0, 0, 0, 0.25);
+      border: 6px solid #ff9f1c;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+
+    #hud {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 12px 20px;
+      background: #ff9f1c;
+      color: white;
+      font-size: 1.2rem;
+      font-weight: bold;
+      z-index: 10;
+    }
+
+    .hud-box {
+      background: rgba(255, 255, 255, 0.25);
+      padding: 6px 14px;
+      border-radius: 15px;
+    }
+
+    #prompt-area {
+      background: #ffffff;
+      border-bottom: 4px dashed #ffd166;
+      padding: 14px 20px;
+      text-align: center;
+      z-index: 10;
+    }
+
+    #visual-clue {
+      font-size: 1.8rem;
+      margin-bottom: 4px;
+      letter-spacing: 3px;
+    }
+
+    #sentence-prompt {
+      font-size: 1.65rem;
+      font-weight: bold;
+      color: #2b2d42;
+    }
+
+    .blank-slot {
+      display: inline-block;
+      min-width: 110px;
+      border-bottom: 4px solid #ef476f;
+      color: #ef476f;
+      padding: 0 8px;
+    }
+
+    #hint-text {
+      font-size: 0.95rem;
+      color: #5c677d;
+      margin-top: 4px;
+    }
+
+    #gameCanvas {
+      flex: 1;
+      width: 100%;
+      display: block;
+      background: linear-gradient(to bottom, #e0fbfc 0%, #ffffff 75%, #ffe8d6 100%);
+      cursor: pointer;
+    }
+
+    .overlay {
+      position: absolute;
+      inset: 0;
+      background: rgba(255, 253, 245, 0.95);
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      text-align: center;
+      padding: 30px;
+      z-index: 20;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    h1 {
+      font-size: 2.3rem;
+      color: #ff6b35;
+      margin-bottom: 10px;
+      text-shadow: 2px 2px 0px #ffd166;
+    }
+
+    .subtitle {
+      font-size: 1.2rem;
+      color: #2b2d42;
+      margin-bottom: 20px;
+      font-weight: bold;
+    }
+
+    .instructions {
+      background: #e0fbfc;
+      border: 3px solid #4ea8de;
+      border-radius: 16px;
+      padding: 16px 24px;
+      margin-bottom: 24px;
+      font-size: 1.05rem;
+      color: #1d3557;
+      line-height: 1.6;
+      max-width: 550px;
+    }
+
+    .btn {
+      background: #06d6a0;
+      color: white;
+      border: none;
+      padding: 16px 40px;
+      font-size: 1.5rem;
+      font-weight: bold;
+      border-radius: 50px;
+      cursor: pointer;
+      box-shadow: 0 6px 0 #049a73;
+      transition: transform 0.1s;
+    }
+
+    .btn:active {
+      transform: translateY(4px);
+      box-shadow: 0 2px 0 #049a73;
+    }
+
+    #touch-controls {
+      display: flex;
+      justify-content: space-between;
+      padding: 10px 20px;
+      background: #ffd166;
+      z-index: 10;
+    }
+
+    .touch-btn {
+      background: #ff9f1c;
+      color: white;
+      border: none;
+      border-radius: 14px;
+      padding: 10px 24px;
+      font-size: 1.2rem;
+      font-weight: bold;
+      box-shadow: 0 4px 0 #d97706;
+      cursor: pointer;
+    }
+
+    .touch-btn.shoot {
+      background: #ef476f;
+      box-shadow: 0 4px 0 #b91c1c;
+    }
+  </style>
+</head>
+<body>
+
+<div id="game-wrapper">
+  <div id="hud">
+    <div class="hud-box">🛒 P.3 Unit 5</div>
+    <div class="hud-box" id="hearts-display">❤️❤️❤️❤️❤️</div>
+    <div class="hud-box">⭐ Score: <span id="score-display">0</span></div>
+  </div>
+
+  <div id="prompt-area">
+    <div id="visual-clue">🍎🍎🍎🍎🍎</div>
+    <div id="sentence-prompt">There <span class="blank-slot">?</span> a lot of apples.</div>
+    <div id="hint-text">Clue: Many apples (Countable)</div>
+  </div>
+
+  <canvas id="gameCanvas" width="800" height="380"></canvas>
+
+  <div id="touch-controls">
+    <button class="touch-btn" id="btn-left">⬅️ Left</button>
+    <button class="touch-btn shoot" id="btn-shoot">🚀 Shoot / Catch</button>
+    <button class="touch-btn" id="btn-right">Right ➡️</button>
+  </div>
+
+  <div id="start-screen" class="overlay">
+    <h1>🛒 Supermarket Adventure</h1>
+    <div class="subtitle">Living Oxford English 3A • Unit 5: At the supermarket</div>
+    <div class="instructions">
+      🎯 <b>How to Play:</b><br>
+      1. Read the sentence &amp; look at the food clue.<br>
+      2. Move your trolley with <b>Left / Right Arrows</b> (or tap/drag).<br>
+      3. <b>Catch</b> the right word bubble OR press <b>Spacebar / Shoot</b> to blast it!
+    </div>
+    <button class="btn" id="start-btn">▶ Start Game</button>
+  </div>
+
+  <div id="end-screen" class="overlay hidden">
+    <h1 id="end-title">🎉 Great Shopping!</h1>
+    <div class="subtitle" id="final-score-text">Your Score: 0</div>
+    <div class="instructions" id="encouragement-text">
+      Awesome job practising <b>There is / There are</b> and <b>some / any / a lot of</b>!
+    </div>
+    <button class="btn" id="restart-btn">🔄 Play Again</button>
+  </div>
+</div>
+
+<script>
+  const questions = [
+    {
+      clue: "🍎🍎🍎🍎🍎",
+      before: "There ",
+      after: " a lot of apples.",
+      correct: "are",
+      distractors: ["is", "any"],
+      hint: "Clue: 'apples' is plural (more than one)!",
+      fullSpeech: "There are a lot of apples."
+    },
+    {
+      clue: "🥛",
+      before: "There ",
+      after: " some milk.",
+      correct: "is",
+      distractors: ["are", "any"],
+      hint: "Clue: 'milk' is uncountable!",
+      fullSpeech: "There is some milk."
+    },
+    {
+      clue: "🌭🌭🌭🌭🌭",
+      before: "There are ",
+      after: " sausages.",
+      correct: "a lot of",
+      distractors: ["any", "is"],
+      hint: "Clue: Positive sentence with many sausages!",
+      fullSpeech: "There are a lot of sausages."
+    },
+    {
+      clue: "❌ 🧀 (No cheese)",
+      before: "There isn't ",
+      after: " cheese.",
+      correct: "any",
+      distractors: ["some", "a lot of"],
+      hint: "Clue: Negative sentence (isn't) uses 'any'!",
+      fullSpeech: "There isn't any cheese."
+    },
+    {
+      clue: "❓ 🍄🍄 (Question)",
+      before: "Are there ",
+      after: " mushrooms?",
+      correct: "any",
+      distractors: ["some", "a lot of"],
+      hint: "Clue: Questions use 'any'!",
+      fullSpeech: "Are there any mushrooms?"
+    },
+    {
+      clue: "🍞",
+      before: "There is ",
+      after: " bread.",
+      correct: "some",
+      distractors: ["any", "are"],
+      hint: "Clue: Positive sentence with uncountable bread!",
+      fullSpeech: "There is some bread."
+    },
+    {
+      clue: "❌ 🍅 (No tomatoes)",
+      before: "There aren't ",
+      after: " tomatoes.",
+      correct: "any",
+      distractors: ["some", "a lot of"],
+      hint: "Clue: Negative sentence (aren't) uses 'any'!",
+      fullSpeech: "There aren't any tomatoes."
+    },
+    {
+      clue: "🧈",
+      before: "There ",
+      after: " a lot of butter.",
+      correct: "is",
+      distractors: ["are", "any"],
+      hint: "Clue: 'butter' is uncountable!",
+      fullSpeech: "There is a lot of butter."
+    },
+    {
+      clue: "❓ 🧃 (Question)",
+      before: "Is there ",
+      after: " juice?",
+      correct: "any",
+      distractors: ["some", "a lot of"],
+      hint: "Clue: Questions use 'any'!",
+      fullSpeech: "Is there any juice?"
+    },
+    {
+      clue: "🥚🥚🥚",
+      before: "There ",
+      after: " some eggs.",
+      correct: "are",
+      distractors: ["is", "any"],
+      hint: "Clue: 'eggs' is plural!",
+      fullSpeech: "There are some eggs."
+    },
+    {
+      clue: "🍖",
+      before: "There is ",
+      after: " ham.",
+      correct: "some",
+      distractors: ["any", "are"],
+      hint: "Clue: Positive sentence with uncountable ham!",
+      fullSpeech: "There is some ham."
+    },
+    {
+      clue: "🍅🍅🍅🍅🍅",
+      before: "There are ",
+      after: " tomatoes.",
+      correct: "a lot of",
+      distractors: ["any", "is"],
+      hint: "Clue: Many tomatoes in a positive sentence!",
+      fullSpeech: "There are a lot of tomatoes."
+    }
+  ];
+
+  const canvas = document.getElementById("gameCanvas");
+  const ctx = canvas.getContext("2d");
+
+  const startScreen = document.getElementById("start-screen");
+  const endScreen = document.getElementById("end-screen");
+  const scoreDisplay = document.getElementById("score-display");
+  const heartsDisplay = document.getElementById("hearts-display");
+  const visualClueEl = document.getElementById("visual-clue");
+  const sentencePromptEl = document.getElementById("sentence-prompt");
+  const hintTextEl = document.getElementById("hint-text");
+
+  let isPlaying = false;
+  let score = 0;
+  let hearts = 5;
+  let currentQuestionIndex = 0;
+  let shuffledQuestions = new Array();
+
+  const player = {
+    x: canvas.width / 2 - 55,
+    y: canvas.height - 65,
+    width: 110,
+    height: 45,
+    speed: 7,
+    moveLeft: false,
+    moveRight: false
+  };
+
+  let bubbles = new Array();
+  let lasers = new Array();
+  let floatingTexts = new Array();
+  let lastShootTime = 0;
+
+  const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+
+  function playTone(freq, type, duration) {
+    if (audioCtx.state === "suspended") audioCtx.resume();
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.type = type;
+    osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+    gain.gain.setValueAtTime(0.15, audioCtx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + duration);
+    osc.connect(gain);
+    gain.connect(audioCtx.destination);
+    osc.start();
+    osc.stop(audioCtx.currentTime + duration);
+  }
+
+  function speakSentence(text) {
+    if ("speechSynthesis" in window) {
+      window.speechSynthesis.cancel();
+      const utterance = new SpeechSynthesisUtterance(text);
+      utterance.lang = "en-GB";
+      utterance.rate = 0.9;
+      window.speechSynthesis.speak(utterance);
+    }
+  }
+
+  function shuffle(array) {
+    return array.slice().sort(() => Math.random() - 0.5);
+  }
+
+  function startGame() {
+    score = 0;
+    hearts = 5;
+    currentQuestionIndex = 0;
+    shuffledQuestions = shuffle(questions);
+    lasers = new Array();
+    floatingTexts = new Array();
+    isPlaying = true;
+
+    startScreen.classList.add("hidden");
+    endScreen.classList.add("hidden");
+    updateHUD();
+    loadQuestion();
+    requestAnimationFrame(gameLoop);
+  }
+
+  function updateHUD() {
+    scoreDisplay.textContent = score;
+    heartsDisplay.textContent = "❤️".repeat(Math.max(0, hearts));
+  }
+
+  function loadQuestion() {
+    if (currentQuestionIndex >= shuffledQuestions.length) {
+      endGame(true);
+      return;
+    }
+
+    const q = shuffledQuestions[currentQuestionIndex];
+    visualClueEl.textContent = q.clue;
+    sentencePromptEl.innerHTML = `${q.before}<span class="blank-slot">?</span>${q.after}`;
+    hintTextEl.textContent = q.hint;
+
+    spawnBubbles(q);
+  }
+
+  function spawnBubbles(q) {
+    bubbles = new Array();
+    const options = shuffle([
+      { text: q.correct, isCorrect: true },
+      { text: q.distractors[0], isCorrect: false },
+      { text: q.distractors[1], isCorrect: false }
+    ]);
+
+    const lanes = [180, 400, 620];
+    const colors = ["#ff6b6b", "#4ecdc4", "#ffd166"];
+
+    options.forEach((opt, idx) => {
+      bubbles.push({
+        x: lanes[idx],
+        y: -40 - idx * 35,
+        radius: 46,
+        text: opt.text,
+        isCorrect: opt.isCorrect,
+        speed: 0.75,
+        color: colors[idx % colors.length]
+      });
+    });
+  }
+
+  function shootLaser() {
+    if (!isPlaying) return;
+    const now = Date.now();
+    if (now - lastShootTime < 300) return;
+    lastShootTime = now;
+
+    playTone(600, "triangle", 0.12);
+    lasers.push({
+      x: player.x + player.width / 2 - 4,
+      y: player.y - 10,
+      width: 8,
+      height: 22,
+      speed: 10
+    });
+  }
+
+  function addFloatingText(x, y, text, color) {
+    floatingTexts.push({ x, y, text, color, alpha: 1 });
+  }
+
+  function handleAnswer(bubble) {
+    const q = shuffledQuestions[currentQuestionIndex];
+    if (bubble.isCorrect) {
+      score += 10;
+      playTone(523.25, "sine", 0.15);
+      setTimeout(() => playTone(659.25, "sine", 0.2), 100);
+      addFloatingText(bubble.x, bubble.y, "⭐ +10 Great!", "#06d6a0");
+      sentencePromptEl.innerHTML = `${q.before}<span class="blank-slot" style="color:#06d6a0; border-color:#06d6a0;">${q.correct}</span>${q.after}`;
+      speakSentence(q.fullSpeech);
+
+      bubbles = new Array();
+      updateHUD();
+      setTimeout(() => {
+        currentQuestionIndex++;
+        loadQuestion();
+      }, 1300);
+    } else {
+      hearts--;
+      playTone(180, "sawtooth", 0.25);
+      addFloatingText(bubble.x, bubble.y, "❌ Try again!", "#ef476f");
+      updateHUD();
+      bubbles = bubbles.filter(b => b !== bubble);
+
+      if (hearts <= 0) {
+        endGame(false);
+      }
+    }
+  }
+
+  function endGame(won) {
+    isPlaying = false;
+    endScreen.classList.remove("hidden");
+    document.getElementById("end-title").textContent = won ? "🏆 Supermarket Star!" : "🛒 Good Try!";
+    document.getElementById("final-score-text").textContent = `Your Final Score: ${score}`;
+  }
+
+  function update() {
+    if (player.moveLeft && player.x > 10) {
+      player.x -= player.speed;
+    }
+    if (player.moveRight && player.x + player.width < canvas.width - 10) {
+      player.x += player.speed;
+    }
+
+    for (let i = lasers.length - 1; i >= 0; i--) {
+      const l = lasers[i];
+      l.y -= l.speed;
+      if (l.y + l.height < 0) {
+        lasers.splice(i, 1);
+      }
+    }
+
+    for (let i = bubbles.length - 1; i >= 0; i--) {
+      const b = bubbles[i];
+      b.y += b.speed;
+
+      for (let j = lasers.length - 1; j >= 0; j--) {
+        const l = lasers[j];
+        const dist = Math.hypot(b.x - (l.x + l.width / 2), b.y - l.y);
+        if (dist < b.radius + 10) {
+          lasers.splice(j, 1);
+          handleAnswer(b);
+          return;
+        }
+      }
+
+      if (
+        b.y + b.radius >= player.y &&
+        b.y - b.radius <= player.y + player.height &&
+        b.x + b.radius >= player.x &&
+        b.x - b.radius <= player.x + player.width
+      ) {
+        handleAnswer(b);
+        return;
+      }
+
+      if (b.y - b.radius > canvas.height) {
+        b.y = -40;
+      }
+    }
+
+    for (let i = floatingTexts.length - 1; i >= 0; i--) {
+      floatingTexts[i].y -= 1;
+      floatingTexts[i].alpha -= 0.02;
+      if (floatingTexts[i].alpha <= 0) floatingTexts.splice(i, 1);
+    }
+  }
+
+  function draw() {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+    ctx.fillStyle = "#f4a261";
+    ctx.fillRect(0, canvas.height - 20, canvas.width, 20);
+
+    ctx.fillStyle = "#2b2d42";
+    ctx.beginPath();
+    ctx.roundRect(player.x, player.y, player.width, player.height, 12);
+    ctx.fill();
+
+    ctx.font = "28px Arial";
+    ctx.textAlign = "center";
+    ctx.fillText("🛒", player.x + player.width / 2, player.y + 32);
+
+    ctx.fillStyle = "#ef476f";
+    lasers.forEach(l => {
+      ctx.beginPath();
+      ctx.roundRect(l.x, l.y, l.width, l.height, 4);
+      ctx.fill();
+    });
+
+    bubbles.forEach(b => {
+      ctx.beginPath();
+      ctx.arc(b.x, b.y, b.radius, 0, Math.PI * 2);
+      ctx.fillStyle = b.color;
+      ctx.fill();
+      ctx.lineWidth = 4;
+      ctx.strokeStyle = "#ffffff";
+      ctx.stroke();
+
+      ctx.fillStyle = "#1d3557";
+      ctx.font = "bold 22px 'Comic Sans MS', sans-serif";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText(b.text, b.x, b.y);
+    });
+
+    floatingTexts.forEach(ft => {
+      ctx.globalAlpha = ft.alpha;
+      ctx.fillStyle = ft.color;
+      ctx.font = "bold 24px 'Comic Sans MS', sans-serif";
+      ctx.fillText(ft.text, ft.x, ft.y);
+      ctx.globalAlpha = 1;
+    });
+  }
+
+  function gameLoop() {
+    if (!isPlaying) return;
+    update();
+    draw();
+    requestAnimationFrame(gameLoop);
+  }
+
+  window.addEventListener("keydown", e => {
+    if (e.code === "ArrowLeft" || e.code === "KeyA") player.moveLeft = true;
+    if (e.code === "ArrowRight" || e.code === "KeyD") player.moveRight = true;
+    if (e.code === "Space" || e.code === "ArrowUp") {
+      e.preventDefault();
+      shootLaser();
+    }
+  });
+
+  window.addEventListener("keyup", e => {
+    if (e.code === "ArrowLeft" || e.code === "KeyA") player.moveLeft = false;
+    if (e.code === "ArrowRight" || e.code === "KeyD") player.moveRight = false;
+  });
+
+  canvas.addEventListener("pointermove", e => {
+    if (!isPlaying) return;
+    const rect = canvas.getBoundingClientRect();
+    const scaleX = canvas.width / rect.width;
+    const pointerX = (e.clientX - rect.left) * scaleX;
+    player.x = Math.max(10, Math.min(canvas.width - player.width - 10, pointerX - player.width / 2));
+  });
+
+  canvas.addEventListener("pointerdown", e => {
+    if (!isPlaying) return;
+    const rect = canvas.getBoundingClientRect();
+    const scaleX = canvas.width / rect.width;
+    const pointerX = (e.clientX - rect.left) * scaleX;
+    player.x = Math.max(10, Math.min(canvas.width - player.width - 10, pointerX - player.width / 2));
+    shootLaser();
+  });
+
+  const btnLeft = document.getElementById("btn-left");
+  const btnRight = document.getElementById("btn-right");
+  const btnShoot = document.getElementById("btn-shoot");
+
+  btnLeft.addEventListener("pointerdown", () => (player.moveLeft = true));
+  btnLeft.addEventListener("pointerup", () => (player.moveLeft = false));
+  btnLeft.addEventListener("pointerleave", () => (player.moveLeft = false));
+
+  btnRight.addEventListener("pointerdown", () => (player.moveRight = true));
+  btnRight.addEventListener("pointerup", () => (player.moveRight = false));
+  btnRight.addEventListener("pointerleave", () => (player.moveRight = false));
+
+  btnShoot.addEventListener("pointerdown", shootLaser);
+
+  document.getElementById("start-btn").addEventListener("click", startGame);
+  document.getElementById("restart-btn").addEventListener("click", startGame);
+</script>
+</body>
+</html>
